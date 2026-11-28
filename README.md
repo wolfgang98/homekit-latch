@@ -39,6 +39,7 @@ Allow the ports above from your phone's VLAN if the server sits on another netwo
 ## Notes and limits
 
 - Pairing state lives in `.storage/homekit_latch.<entry id>.state`. Removing the entry removes it; also remove the accessory in the Home app.
+- While the entity is `unavailable`, the accessory (lock and latch) is not responding in HomeKit. `unavailable` and `unknown` are never sent as a lock state, so a short connection drop does not look like a lock event.
 - The latch only fires when the Home app moves it to *unsecured*. Do not put it in automations or scenes that run on their own.
 - If `lock.open` fails (the entity does not support it), the latch falls back at once and the error is in the log.
 - It relies on HAP-python and Home Assistant internals that can change between releases.

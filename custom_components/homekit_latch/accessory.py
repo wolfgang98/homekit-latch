@@ -111,6 +111,12 @@ class LatchLockAccessory(Accessory):
         if lock_service is not None:
             self.set_primary_service(lock_service)
 
+    @property
+    def available(self) -> bool:
+        """HomeKit shows "No Response" while the entity is unavailable."""
+        state = self._hass.states.get(self._entity_id)
+        return state is not None and state.state != "unavailable"
+
     # -- lifecycle (event loop) ---------------------------------------------
 
     @callback
@@ -143,10 +149,12 @@ class LatchLockAccessory(Accessory):
     def _sync_from_state(self, state: State | None) -> None:
         if self._lock_current is None:
             return
-        if state is None:
-            current, target = UNKNOWN, None
-        else:
-            current, target = map_state(state.state)
+        # A dropped connection is not a lock event: sending "unknown" and then
+        # the old state again makes Apple Home notify about it. Keep the last
+        # value; "available" reports the outage instead.
+        if state is None or state.state in ("unavailable", "unknown"):
+            return
+        current, target = map_state(state.state)
         if target is not None:
             self._lock_target.set_value(target)
         if current is not None:
